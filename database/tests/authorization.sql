@@ -1,6 +1,26 @@
 begin;
 set local search_path = knowledge, extensions, pg_catalog;
 
+do $$
+begin
+  if to_regclass('knowledge.profiles') is null or to_regclass('public.profiles') is not null then
+    raise exception 'The initial migration must create profiles in the knowledge schema';
+  end if;
+  if exists (
+    select 1 from pg_catalog.pg_tables
+    where schemaname = 'knowledge' and not rowsecurity
+  ) or exists (
+    select 1 from pg_catalog.pg_tables t
+    where t.schemaname = 'knowledge' and not exists (
+      select 1 from pg_catalog.pg_policies p
+      where p.schemaname = t.schemaname and p.tablename = t.tablename
+    )
+  ) then
+    raise exception 'Every knowledge table must have RLS and an authorization policy';
+  end if;
+end;
+$$;
+
 insert into auth.users (id, email, raw_user_meta_data) values
   ('01000000-0000-4000-8000-000000000001', 'owner@example.invalid', '{"display_name":"Owner"}'),
   ('01000000-0000-4000-8000-000000000002', 'viewer@example.invalid', '{}'),
