@@ -1,6 +1,6 @@
 import { authEnabled } from "./environment";
 
-type Result = { data: { session?: { access_token: string } | null }; error?: Error };
+type Result = { data: { session?: { access_token: string } | null; destination?: string }; error?: Error };
 let pending: Promise<Result> | undefined;
 
 async function call(action?: string, fields?: Record<string, string>): Promise<Result> {
@@ -26,9 +26,11 @@ export function getAuth() {
         pending ??= call().finally(() => { pending = undefined; });
         return pending;
       },
-      signUp: ({ email, password }: { email: string; password: string; options?: unknown }) => call("register", { email, password }),
+      signUp: ({ email, password }: { email: string; password: string }) => call("register", { email, password }),
+      resendConfirmation: (email: string) => call("resend", { email }),
       signInWithPassword: ({ email, password }: { email: string; password: string }) => call("login", { email, password }),
-      resetPasswordForEmail: (email: string, _options?: unknown) => { void _options; return call("forgot", { email }); },
+      resetPasswordForEmail: (email: string) => call("forgot", { email }),
+      confirmEmailLink: (flow: string) => call("confirm", { flow }),
       updateUser: ({ password }: { password: string }) => call("reset", { password }),
       signOut: () => call("logout"),
     },

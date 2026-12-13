@@ -40,6 +40,30 @@ $env:PGSSLMODE = 'require'
 
 [Supabase database connections](https://supabase.com/docs/guides/database/connecting-to-postgres) · [Supabase Auth redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) · [Private Storage](https://supabase.com/docs/guides/storage/buckets/fundamentals)
 
+#### Production email links
+
+In Vercel, set the frontend's Production `AUTH_ORIGIN` to `https://jebicksonknowledgeai.vercel.app`. In Supabase **Authentication → URL Configuration**, set these exact values.
+
+| Setting | Value |
+| --- | --- |
+| Site URL | `https://jebicksonknowledgeai.vercel.app` |
+| Redirect URL for signup and resend | `https://jebicksonknowledgeai.vercel.app/auth/callback` |
+| Redirect URL for PKCE password recovery | `https://jebicksonknowledgeai.vercel.app/auth/callback?next=/reset-password` |
+
+Keep **Confirm email** enabled. In Supabase **Authentication → Email Templates**, replace the link in **Confirm signup** with this link.
+
+```html
+<a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=email">Confirm email</a>
+```
+
+Replace the link in **Reset password** with this link.
+
+```html
+<a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=recovery">Reset password</a>
+```
+
+These templates use server-side token verification and support opening the email on another device. The callback asks the user to confirm before it consumes the token. Existing PKCE links use a code and require the verifier in the requesting browser. Previously expired or consumed links require a fresh resend or password reset request. Disable click tracking on these transactional links if the mail provider rewrites them. Use a separate Supabase project with its own Site URL to exercise email templates on localhost. [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates)
+
 ### 2. Render API and worker
 
 1. In Render, create a Blueprint from the repository and inspect the proposed services in [`render.yaml`](../render.yaml). It declares a free Docker web service and a **paid** Docker background worker. Approve and apply the Blueprint only after reviewing the cost. The frontend-only demo remains an option without the worker.
