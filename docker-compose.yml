@@ -1,0 +1,63 @@
+name: jebi-knowledge-ai
+
+x-backend-env: &backend-env
+  APP_ENV: ${APP_ENV:-development}
+  DATABASE_URL: ${DATABASE_URL:-}
+  SUPABASE_URL: ${SUPABASE_URL:-}
+  SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
+  SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  AI_PROVIDER: ${AI_PROVIDER:-gemini}
+  EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-}
+  CHAT_MODEL: ${CHAT_MODEL:-}
+  CHAT_MODEL_OPTIONS: ${CHAT_MODEL_OPTIONS:-}
+  EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+  EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-768}
+  FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+  MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-20}
+  CHUNK_SIZE: ${CHUNK_SIZE:-1200}
+  CHUNK_OVERLAP: ${CHUNK_OVERLAP:-180}
+  WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+  AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-75}
+  TOKEN_BUDGET: ${TOKEN_BUDGET:-12000}
+  AI_REQUESTS_PER_MINUTE: ${AI_REQUESTS_PER_MINUTE:-8}
+  DAILY_TOKEN_LIMIT: ${DAILY_TOKEN_LIMIT:-100000}
+  VECTOR_MIN_SCORE: ${VECTOR_MIN_SCORE:-0.35}
+  DEMO_MODE: ${DEMO_MODE:-true}
+
+services:
+  backend:
+    build: ./backend
+    environment: *backend-env
+    ports:
+      - '127.0.0.1:8000:8000'
+    healthcheck:
+      test: [CMD, python, -c, 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/health", timeout=3)']
+      interval: 20s
+      timeout: 5s
+      retries: 4
+    restart: unless-stopped
+
+  worker:
+    build: ./backend
+    environment: *backend-env
+    command: [python, -m, app.worker]
+    profiles: [live]
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
+        NEXT_PUBLIC_DEMO_MODE: ${NEXT_PUBLIC_DEMO_MODE:-true}
+        NEXT_PUBLIC_GITHUB_URL: ${NEXT_PUBLIC_GITHUB_URL:-}
+    environment:
+      AUTH_ORIGIN: ${AUTH_ORIGIN:-}
+    ports:
+      - '127.0.0.1:3000:3000'
+    restart: unless-stopped

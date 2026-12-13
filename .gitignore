@@ -1,0 +1,32 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.npmrc
+.vercel/
+
+# Generated dependencies and reports
+node_modules/
+.next/
+.next-e2e/
+out/
+coverage/
+test-results/
+playwright-report/
+playwright/.auth/
+*.tsbuildinfo
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.cache/
+.uv-cache/
+
+# Local development metadata
+.DS_Store
+Thumbs.db
+*.log
